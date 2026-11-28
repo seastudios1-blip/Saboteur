@@ -59,6 +59,15 @@ input[type=number]{width:118px;padding:13px 8px;background:transparent;color:var
       <span id="playerCount">3</span>
       <button id="plusPlayers" class="secondary" aria-label="Increase players">+</button>
     </div>
+    <div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#aaa">Players</div>
+  </div>
+  <div class="field">
+    <div class="count-row">
+      <button id="minusSaboteurs" class="secondary" aria-label="Decrease saboteurs">−</button>
+      <span id="saboteurCount">1</span>
+      <button id="plusSaboteurs" class="secondary" aria-label="Increase saboteurs">+</button>
+    </div>
+    <div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#aaa">Saboteurs</div>
   </div>
   <button id="beginRoles">Continue</button>
   <div class="small-actions" style="margin-top:18px"><button class="secondary backHome">Back</button></div>
@@ -120,15 +129,31 @@ document.getElementById("goPlayers").onclick=()=>showScreen("players");
 document.getElementById("goTimer").onclick=()=>showScreen("timerSetup");
 document.querySelectorAll(".backHome").forEach(b=>b.onclick=()=>{stopTimer();showScreen("home");});
 
-let playerCount=3,roles=[],currentPlayer=0,roleShown=false;
+let playerCount=3,saboteurCount=1,roles=[],currentPlayer=0,roleShown=false;
 const countEl=document.getElementById("playerCount");
-function setPlayers(n){playerCount=Math.max(2,Math.min(30,n));countEl.textContent=playerCount;}
+const saboteurCountEl=document.getElementById("saboteurCount");
+function setPlayers(n){
+  playerCount=Math.max(2,Math.min(30,n));
+  saboteurCount=Math.min(saboteurCount,playerCount-1);
+  countEl.textContent=playerCount;
+  saboteurCountEl.textContent=saboteurCount;
+}
+function setSaboteurs(n){
+  saboteurCount=Math.max(1,Math.min(playerCount-1,n));
+  saboteurCountEl.textContent=saboteurCount;
+}
 document.getElementById("minusPlayers").onclick=()=>setPlayers(playerCount-1);
 document.getElementById("plusPlayers").onclick=()=>setPlayers(playerCount+1);
+document.getElementById("minusSaboteurs").onclick=()=>setSaboteurs(saboteurCount-1);
+document.getElementById("plusSaboteurs").onclick=()=>setSaboteurs(saboteurCount+1);
 document.getElementById("beginRoles").onclick=()=>{
   roles=Array(playerCount).fill("Innocent");
-  roles[Math.floor(Math.random()*playerCount)]="Saboteur";
-  for(let i=roles.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[roles[i],roles[j]]=[roles[j],roles[i]];}
+  const playerIndexes=Array.from({length:playerCount},(_,i)=>i);
+  for(let i=playerIndexes.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [playerIndexes[i],playerIndexes[j]]=[playerIndexes[j],playerIndexes[i]];
+  }
+  for(let i=0;i<saboteurCount;i++)roles[playerIndexes[i]]="Saboteur";
   currentPlayer=0;showPlayer();showScreen("roles");
 };
 function showPlayer(){
