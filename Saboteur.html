@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saboteur</title>
+<style>
+:root{color-scheme:dark;--black:#050505;--white:#f7f7f7;--gray:#888}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--black);color:var(--white);font-family:Arial,Helvetica,sans-serif;display:grid;place-items:center}
+button,input{font:inherit}
+button{border:1px solid var(--white);background:var(--white);color:var(--black);padding:14px 22px;min-height:48px;font-weight:700;cursor:pointer;transition:background .18s,color .18s,transform .18s}
+button:active{transform:scale(.97)}
+button.secondary{background:transparent;color:var(--white)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--white);outline-offset:4px}
+main{width:min(100% - 36px,500px);padding:36px 0;text-align:center}
+h1{font-size:clamp(30px,7vw,46px);letter-spacing:.16em;margin:0 0 46px;font-weight:800}
+h2{font-size:23px;letter-spacing:.04em;margin:0 0 28px}
+.screen{display:none}.screen.active{display:block}
+.actions{display:grid;gap:13px}
+.field{display:grid;gap:12px;justify-items:center;margin:0 auto 24px}
+input[type=number]{width:118px;padding:13px 8px;background:transparent;color:var(--white);border:1px solid #777;text-align:center;font-size:22px;border-radius:0}
+.count-row,.time-fields{display:flex;gap:14px;align-items:center;justify-content:center}
+.count-row button{width:50px;padding:8px}
+#playerCount{min-width:35px;font-size:25px;font-variant-numeric:tabular-nums}
+.time-fields label{display:grid;gap:9px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#aaa}
+.role-card{border:1px solid var(--white);padding:38px 12px;margin:24px 0;font-size:clamp(28px,8vw,40px);font-weight:800;letter-spacing:.08em;min-height:126px;display:grid;place-items:center}
+.small-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.timer-value{font-size:clamp(34px,9vw,48px);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.08em;margin:8px 0 24px}
+.hourglass-area{display:grid;justify-items:center;margin:0 auto 8px}
+.flip-button{border:0;background:transparent;padding:8px;min-height:0}
+.hourglass{width:min(48vw,190px);height:auto;display:block;overflow:visible;transform:rotate(0deg);transition:transform .72s cubic-bezier(.2,.8,.2,1)}
+.hourglass.flipped{transform:rotate(180deg)}
+.glass-line{fill:none;stroke:#f7f7f7;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.frame-line{stroke:#f7f7f7;stroke-width:5;stroke-linecap:round}
+.sand{fill:#f7f7f7}
+.stream{stroke:#f7f7f7;stroke-width:2.5;stroke-linecap:round}
+.timer-actions{display:flex;gap:12px;justify-content:center}
+.hidden{display:none!important}
+@media(max-width:380px){main{padding:24px 0}h1{margin-bottom:34px}}
+</style>
+</head>
+<body>
+<main>
+<h1>SABOTEUR</h1>
+
+<section id="home" class="screen active">
+  <div class="actions">
+    <button id="goPlayers">Player Setup</button>
+    <button id="goTimer" class="secondary">Timer</button>
+  </div>
+</section>
+
+<section id="players" class="screen">
+  <h2>Players</h2>
+  <div class="field">
+    <div class="count-row">
+      <button id="minusPlayers" class="secondary" aria-label="Decrease players">−</button>
+      <span id="playerCount">3</span>
+      <button id="plusPlayers" class="secondary" aria-label="Increase players">+</button>
+    </div>
+  </div>
+  <button id="beginRoles">Continue</button>
+  <div class="small-actions" style="margin-top:18px"><button class="secondary backHome">Back</button></div>
+</section>
+
+<section id="roles" class="screen">
+  <h2 id="playerLabel">Player 1</h2>
+  <div id="roleCard" class="role-card"></div>
+  <div class="small-actions">
+    <button id="revealRole">Reveal</button>
+    <button id="nextPlayer" class="hidden">Next</button>
+  </div>
+  <div class="small-actions" style="margin-top:18px"><button class="secondary backHome">Home</button></div>
+</section>
+
+<section id="timerSetup" class="screen">
+  <h2>Timer</h2>
+  <div class="time-fields">
+    <label>Minutes<input id="minutes" type="number" min="0" max="999" value="5" inputmode="numeric"></label>
+    <label>Seconds<input id="seconds" type="number" min="0" max="59" value="0" inputmode="numeric"></label>
+  </div>
+  <button id="startTimer" style="margin-top:25px">Start</button>
+  <div class="small-actions" style="margin-top:18px"><button class="secondary backHome">Back</button></div>
+</section>
+
+<section id="timerRun" class="screen">
+  <div class="hourglass-area">
+    <button id="flipHourglass" class="flip-button" aria-label="Flip hourglass and reset timer">
+      <svg id="hourglass" class="hourglass" viewBox="0 0 200 300" role="img" aria-label="Hourglass">
+        <defs>
+          <clipPath id="upperChamber"><path d="M30 24 H170 C170 91 132 123 100 150 C68 123 30 91 30 24Z"/></clipPath>
+          <clipPath id="lowerChamber"><path d="M100 150 C132 177 170 209 170 276 H30 C30 209 68 177 100 150Z"/></clipPath>
+        </defs>
+        <g clip-path="url(#upperChamber)">
+          <rect id="upperSand" class="sand" x="20" y="24" width="160" height="126"/>
+        </g>
+        <g clip-path="url(#lowerChamber)">
+          <rect id="lowerSand" class="sand" x="20" y="276" width="160" height="0"/>
+        </g>
+        <path id="sandStream" class="stream" d="M100 145 V185"/>
+        <path class="glass-line" d="M30 24 H170 C170 91 132 123 100 150 C68 123 30 91 30 24Z"/>
+        <path class="glass-line" d="M100 150 C132 177 170 209 170 276 H30 C30 209 68 177 100 150Z"/>
+        <path class="frame-line" d="M23 18 H177 M23 282 H177"/>
+      </svg>
+    </button>
+  </div>
+  <div id="timeDisplay" class="timer-value">05:00</div>
+  <div class="timer-actions">
+    <button id="resetTimer" class="secondary">Reset</button>
+  </div>
+  <div class="small-actions" style="margin-top:18px"><button class="secondary backHome">Home</button></div>
+</section>
+</main>
+
+<script>
+const screens=["home","players","roles","timerSetup","timerRun"];
+function showScreen(id){screens.forEach(s=>document.getElementById(s).classList.toggle("active",s===id));}
+document.getElementById("goPlayers").onclick=()=>showScreen("players");
+document.getElementById("goTimer").onclick=()=>showScreen("timerSetup");
+document.querySelectorAll(".backHome").forEach(b=>b.onclick=()=>{stopTimer();showScreen("home");});
+
+let playerCount=3,roles=[],currentPlayer=0,roleShown=false;
+const countEl=document.getElementById("playerCount");
+function setPlayers(n){playerCount=Math.max(2,Math.min(30,n));countEl.textContent=playerCount;}
+document.getElementById("minusPlayers").onclick=()=>setPlayers(playerCount-1);
+document.getElementById("plusPlayers").onclick=()=>setPlayers(playerCount+1);
+document.getElementById("beginRoles").onclick=()=>{
+  roles=Array(playerCount).fill("Innocent");
+  roles[Math.floor(Math.random()*playerCount)]="Saboteur";
+  for(let i=roles.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[roles[i],roles[j]]=[roles[j],roles[i]];}
+  currentPlayer=0;showPlayer();showScreen("roles");
+};
+function showPlayer(){
+  document.getElementById("playerLabel").textContent=`Player ${currentPlayer+1}`;
+  document.getElementById("roleCard").textContent="";
+  document.getElementById("revealRole").classList.remove("hidden");
+  document.getElementById("nextPlayer").classList.add("hidden");
+  roleShown=false;
+}
+document.getElementById("revealRole").onclick=()=>{
+  if(roleShown)return;
+  document.getElementById("roleCard").textContent=roles[currentPlayer];
+  roleShown=true;
+  document.getElementById("revealRole").classList.add("hidden");
+  const next=document.getElementById("nextPlayer");
+  next.textContent=currentPlayer===playerCount-1?"Done":"Next";
+  next.classList.remove("hidden");
+};
+document.getElementById("nextPlayer").onclick=()=>{
+  if(currentPlayer<playerCount-1){currentPlayer++;showPlayer();}
+  else showScreen("home");
+};
+
+let duration=300,remaining=300,interval=null,deadline=0,flipped=false,audioContext=null,alarmPlayed=false;
+const display=document.getElementById("timeDisplay");
+const hourglass=document.getElementById("hourglass");
+const upperSand=document.getElementById("upperSand");
+const lowerSand=document.getElementById("lowerSand");
+const stream=document.getElementById("sandStream");
+function fmt(sec){const m=Math.floor(sec/60),s=sec%60;return `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;}
+function drawSand(){
+  const ratio=duration>0?Math.max(0,Math.min(1,remaining/duration)):0;
+  const upperHeight=126*ratio,lowerHeight=126*(1-ratio);
+  upperSand.setAttribute("y",String(150-upperHeight));
+  upperSand.setAttribute("height",String(upperHeight));
+  lowerSand.setAttribute("y",String(276-lowerHeight));
+  lowerSand.setAttribute("height",String(lowerHeight));
+  stream.style.opacity=remaining>0&&remaining<duration?1:0;
+}
+function updateDisplay(){display.textContent=fmt(remaining);drawSand();}
+function stopTimer(){if(interval!==null){clearInterval(interval);interval=null;}}
+function playAlarm(){
+  try{
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(!Ctx)return;
+    audioContext=audioContext||new Ctx();
+    if(audioContext.state==="suspended")audioContext.resume();
+    const now=audioContext.currentTime;
+    for(let i=0;i<8;i++){
+      const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+      osc.type="sine";osc.frequency.value=i%2?740:980;
+      gain.gain.setValueAtTime(.0001,now+i*.34);
+      gain.gain.exponentialRampToValueAtTime(.16,now+i*.34+.025);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+i*.34+.25);
+      osc.connect(gain);gain.connect(audioContext.destination);
+      osc.start(now+i*.34);osc.stop(now+i*.34+.27);
+    }
+  }catch(e){}
+}
+function tick(){
+  remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+  updateDisplay();
+  if(remaining<=0){stopTimer();if(!alarmPlayed){alarmPlayed=true;playAlarm();}}
+}
+function runTimer(){
+  stopTimer();
+  if(remaining<=0){remaining=duration;}
+  deadline=Date.now()+remaining*1000;
+  alarmPlayed=false;
+  tick();
+  interval=setInterval(tick,100);
+}
+function resetAndResume(){
+  stopTimer();
+  remaining=duration;
+  flipped=!flipped;
+  hourglass.classList.toggle("flipped",flipped);
+  updateDisplay();
+  runTimer();
+}
+document.getElementById("startTimer").onclick=()=>{
+  const mins=Math.max(0,Math.min(999,Number.parseInt(document.getElementById("minutes").value,10)||0));
+  const secs=Math.max(0,Math.min(59,Number.parseInt(document.getElementById("seconds").value,10)||0));
+  duration=mins*60+secs;
+  if(duration<1)return;
+  remaining=duration;flipped=false;hourglass.classList.remove("flipped");
+  updateDisplay();showScreen("timerRun");runTimer();
+};
+document.getElementById("flipHourglass").onclick=resetAndResume;
+document.getElementById("resetTimer").onclick=resetAndResume;
+updateDisplay();
+</script>
+</body>
+</html>
